@@ -1412,7 +1412,10 @@ function validate() {
     if (elig.error || !elig.courseId) {
       applyEligibility(b); // make sure the message is visible
       if (!firstInvalid) firstInvalid = b.querySelector('[data-field="course"]');
-    } else if (elig.courseId === 'giocar_cantando') {
+    } else if (elig.courseId === 'giocar_cantando' && !childIsWaitlisted(b)) {
+      // Parent-presence ack only when the course is OPEN — a waitlisted (closed course) child has it
+      // hidden (see applyEligibility: ackWrap.hidden = !isGiocar || isClosed), so requiring it here
+      // would fail validation on an invisible field and silently block the waitlist submit.
       const ackBox = b.querySelector('[data-field="giocar_ack"]');
       if (!ackBox.checked) {
         b.querySelector('[data-giocar-ack]').classList.add('invalid');
