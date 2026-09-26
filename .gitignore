@@ -1,5 +1,8 @@
 # Local-only files — kept out of the public GitHub Pages repo
-Code.gs
+# Every Apps Script backend (Code.gs, Crm.gs, *Email.gs, …) — never publish server code
+*.gs
+# Tutto (CRM) UI — served by Apps Script HtmlService, not by GitHub Pages
+CrmApp.html
 CLAUDE.md
 HANDOVER.md
 .claude/
