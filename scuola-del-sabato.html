@@ -170,7 +170,7 @@
     border-radius: 8px; padding: 12px 16px; font-size: 15px; margin-bottom: 16px;
   }
   .sds-highlight strong { color: var(--isk-navy); }
-  .sds-term-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sds-term-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
   .sds-term {
     border: 1px solid var(--isk-border); border-left: 4px solid var(--isk-blue);
     border-radius: 10px; padding: 16px 18px; background: #fcfdff;
@@ -340,14 +340,6 @@
       <strong>Giocar Cantando</strong> comprenderà <strong>8 lezioni</strong> per ciascun quadrimestre.
     </div>
     <div class="sds-term-grid">
-      <div class="sds-term">
-        <h3>Quadrimestre autunnale (HT26)</h3>
-        <ul>
-          <li><strong>Infanzia e Primaria:</strong> 12 settembre – 12 dicembre (12 incontri)</li>
-          <li><strong>Giocar Cantando:</strong> 3 ottobre – 5 dicembre (8 incontri)</li>
-          <li><strong>Vacanze:</strong> höstlov 24 ottobre – 31 ottobre; jullov 19 dicembre – 10 gennaio</li>
-        </ul>
-      </div>
       <div class="sds-term">
         <h3>Quadrimestre primaverile (VT27)</h3>
         <ul>
@@ -549,7 +541,7 @@
 
       <!-- Returning student — asked of every child, regardless of date of birth -->
       <div class="sds-field full" data-attended>
-        <label>Hai frequentato l'anno scorso? <span class="req">*</span></label>
+        <label>Ha già frequentato la Scuola del Sabato (quest'autunno o l'anno scorso)? <span class="req">*</span></label>
         <div class="sds-radio-group">
           <label><input type="radio" data-field="attended" value="No" /> No</label>
           <label><input type="radio" data-field="attended" value="Sì" /> Sì</label>
@@ -557,13 +549,19 @@
         <div class="sds-error">Campo obbligatorio.</div>
       </div>
       <div class="sds-field full" data-attended-class hidden>
-        <label>In che classe? <span class="req">*</span></label>
+        <label>In che classe? Se più di una, indica la più recente. <span class="req">*</span></label>
         <select data-field="attended_class">
           <option value="">Seleziona…</option>
-          <option>In Classe Montagna (Maestra Anna)</option>
-          <option>In classe Berg (Maestra Marisa)</option>
-          <option>In classe Artemisia o Raffaello</option>
-          <option>In classe Leonardo</option>
+          <optgroup label="Quest'autunno (2026)">
+            <option>In classe Raffaello (autunno 2026)</option>
+            <option>In classe Donatello (autunno 2026)</option>
+          </optgroup>
+          <optgroup label="L'anno scorso (2025–2026)">
+            <option>In Classe Montagna (Maestra Anna)</option>
+            <option>In classe Berg (Maestra Marisa)</option>
+            <option>In classe Artemisia o Raffaello</option>
+            <option>In classe Leonardo</option>
+          </optgroup>
         </select>
         <div class="sds-error">Seleziona una classe.</div>
       </div>
@@ -571,7 +569,7 @@
         Il nostro obiettivo è di garantire ai nostri studenti un buon livello di immersione linguistica.
         Per poter iscriversi alla Scuola del Sabato di Italienska Skolan Stockholm è necessario superare
         un <strong>test d'ingresso di italiano</strong>. Il test si terrà
-        <strong>sabato 12 settembre alle 10:05 a Luntmakargatan 101</strong>.
+        <strong>il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>.
       </div>
       <div class="sds-field full" data-test-ack hidden>
         <label class="sds-consent">
@@ -677,9 +675,12 @@ const SDS_CONFIG = {
   ],
 
   // Family-level semester choice (one selection applies to all children).
+  // With a SINGLE option the choice is hidden everywhere (family selector + per-child
+  // test/waitlist selector) and that semester is applied automatically. `short` is the
+  // label shown next to each course in the order summary.
+  // (Mid-year: autumn HT26 removed — only spring VT27 is open for registration.)
   semesters: [
-    { id: 'both', name: 'Entrambi i quadrimestri (HT26 + VT27)', count: 2 },
-    { id: 'ht26', name: 'Solo autunno (HT26)',               count: 1 },
+    { id: 'vt27', name: 'Quadrimestre primaverile (VT27)', short: 'VT27', count: 1 },
   ],
 
   // The "both semesters" saving is built into each course's `yearPrice` above
@@ -848,7 +849,7 @@ function applyEligibility(node) {
   // and the whole language assessment.
   const ineligible = !!elig.error;
 
-  // "Hai frequentato l'anno scorso?" only drives the test gate, which exists for Primaria
+  // "Ha già frequentato (quest'autunno o l'anno scorso)?" only drives the test gate, which exists for Primaria
   // (6–12) only. So it's hidden + cleared for Infanzia (3–5) and Giocar Cantando (neither
   // has a test path), and for an age error.
   const attendedWrap = node.querySelector('[data-attended]');
@@ -943,7 +944,7 @@ function applyTestGate(node) {
   const waitlisted = childIsWaitlisted(node);
   const semWrap = node.querySelector('[data-child-semester]');
   if (semWrap) {
-    const show = needsTest || waitlisted;
+    const show = (needsTest || waitlisted) && hasSemesterChoice();
     semWrap.hidden = !show;
     if (!show) {
       semWrap.classList.remove('invalid');
@@ -960,7 +961,8 @@ function applyTestGate(node) {
 
 /* A child is sent to the language test when either:
    • they attended last year in an advanced class (Berg / Leonardo), or
-   • they qualify for Primaria (6–13 anni) and did NOT attend last year.
+   • they qualify for Primaria (6–13 anni) and attended neither this autumn (HT26) nor last year.
+   Autumn 2026 classes (Raffaello / Donatello) never need the test.
    Side-effect-free — safe to call anywhere. */
 function childNeedsTest(b) {
   if (childIsWaitlisted(b)) return false; // closed course → waitlist, not test
@@ -1225,8 +1227,9 @@ function collectChildren() {
 /* Family-level semester selection (whole family shares one choice). */
 function familySemesterId() {
   const r = document.querySelector('input[name="family_semester"]:checked');
-  return r ? r.value : 'both';
+  return r ? r.value : SDS_CONFIG.semesters[0].id;
 }
+function hasSemesterChoice() { return SDS_CONFIG.semesters.length > 1; }
 function semesterById(id) {
   return SDS_CONFIG.semesters.find((s) => s.id === id) || SDS_CONFIG.semesters[0];
 }
@@ -1294,7 +1297,8 @@ function updateSummary() {
     return;
   }
   const t = computeTotals(children, familySemesterId(), sdsSupport);
-  const semLabel = t.semCount === 2 ? '2 quadrimestri' : '1 quadrimestre';
+  const semObj = semesterById(t.semId);
+  const semLabel = semObj.short || (t.semCount === 2 ? '2 quadrimestri' : '1 quadrimestre');
   t.lines.forEach((l, i) => {
     if (l.child.needsTest || l.child.waitlisted) return; // test + waitlist children aren't part of the order
     const name = (l.child.first || l.child.last) ? (l.child.first + ' ' + l.child.last).trim() : 'Bambino ' + (i + 1);
@@ -1359,7 +1363,7 @@ function validate() {
 
   // Per-child checks
   childrenEl.querySelectorAll('[data-child]').forEach((b) => {
-    // "Hai frequentato l'anno scorso?" is asked of every child (required) — unless it's
+    // "Ha già frequentato (quest'autunno o l'anno scorso)?" is asked of every child (required) — unless it's
     // hidden (Infanzia 3–5, which has no test path).
     if (!b.querySelector('[data-attended]').hidden) {
       const attendedRadio = b.querySelector('[data-field="attended"]:checked');
@@ -1396,7 +1400,7 @@ function validate() {
 
     // Test AND waitlisted children pay later (if they pass / are accepted), so they must pick a
     // semester up front.
-    if (childNeedsTest(b) || childIsWaitlisted(b)) {
+    if ((childNeedsTest(b) || childIsWaitlisted(b)) && hasSemesterChoice()) {
       const cSem = b.querySelector('[data-field="child_semester"]:checked');
       if (!cSem) {
         const wrap = b.querySelector('[data-child-semester]');
@@ -1632,7 +1636,7 @@ function showConfirmation(testNames, payNames, waitlistNames) {
     const verb = testNames.length === 1 ? 'è iscritto/a' : 'sono iscritti/e';
     testEl.innerHTML = 'Confermiamo che <strong>' + escapeHtml(joinNames(testNames)) + '</strong> ' + verb +
       ' al <strong>test di verifica della lingua italiana</strong>.<br />' +
-      'Il test si terrà <strong>sabato 12 settembre alle 10:05 a Luntmakargatan 101</strong>. ' +
+      'Il test si terrà <strong>il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>. ' +
       "In caso di esito positivo, invieremo una richiesta di pagamento per confermare l'iscrizione definitiva.";
     testEl.hidden = false;
   }
@@ -1666,6 +1670,13 @@ document.getElementById('sds-add-child').addEventListener('click', addChild);
 function initSemesterSelector() {
   const group = document.getElementById('sds-semester-group');
   group.innerHTML = '';
+  if (!hasSemesterChoice()) {
+    // Only one semester on offer → no choice to make: show it as plain text.
+    const field = document.getElementById('sds-semester-field');
+    field.innerHTML = '<p style="margin:0">Iscrizione per il <strong>' +
+      escapeHtml(SDS_CONFIG.semesters[0].name) + '</strong>.</p>';
+    return;
+  }
   SDS_CONFIG.semesters.forEach((s, i) => {
     const label = document.createElement('label');
     label.innerHTML = '<input type="radio" name="family_semester" value="' + s.id + '"' +
