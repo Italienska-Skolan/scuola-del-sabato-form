@@ -580,6 +580,10 @@
         <div class="sds-error">È necessario confermare la partecipazione al test.</div>
       </div>
       <div class="sds-test-msg sds-test-info full" data-waitlist-msg hidden></div>
+      <div class="sds-test-msg sds-test-info full" data-waitlist-test hidden>
+        Se si libera un posto, prima dell'iscrizione sarà necessario superare un
+        <strong>test d'ingresso di italiano</strong>. Ti comunicheremo la data.
+      </div>
       <div class="sds-field full" data-waitlist-ack hidden>
         <label class="sds-consent">
           <input type="checkbox" data-field="waitlist_ack" />
@@ -853,7 +857,8 @@ function applyEligibility(node) {
   // (6–12) only. So it's hidden + cleared for Infanzia (3–5) and Giocar Cantando (neither
   // has a test path), and for an age error.
   const attendedWrap = node.querySelector('[data-attended]');
-  const hideAttended = ineligible || isClosed || elig.courseId === 'sds_3_5' || elig.courseId === 'giocar_cantando';
+  // Asked on the waitlist too (Primaria): the school must know who needs the test before accepting.
+  const hideAttended = ineligible || elig.courseId === 'sds_3_5' || elig.courseId === 'giocar_cantando';
   attendedWrap.hidden = hideAttended;
   if (hideAttended) {
     node.querySelectorAll('[data-field="attended"]').forEach((r) => { r.checked = false; });
@@ -932,6 +937,8 @@ function applyTestGate(node) {
 
   const needsTest = childNeedsTest(node);
   testMsg.hidden = !needsTest;
+  // On the waitlist the test comes later, if a place opens up: only say that it will be needed.
+  node.querySelector('[data-waitlist-test]').hidden = !(childIsWaitlisted(node) && childTestRule(node));
   if (ackWrap) {
     ackWrap.hidden = !needsTest;
     if (!needsTest && ackBox) { ackBox.checked = false; ackWrap.classList.remove('invalid'); }
@@ -963,9 +970,11 @@ function applyTestGate(node) {
    • they attended last year in an advanced class (Berg / Leonardo), or
    • they qualify for Primaria (6–13 anni) and attended neither this autumn (HT26) nor last year.
    Autumn 2026 classes (Raffaello / Donatello) never need the test.
-   Side-effect-free — safe to call anywhere. */
+   Side-effect-free — safe to call anywhere. (Same rule in Code.gs: formNeedsTest_, and Crm.gs: crmTest_.) */
 function childNeedsTest(b) {
-  if (childIsWaitlisted(b)) return false; // closed course → waitlist, not test
+  return !childIsWaitlisted(b) && childTestRule(b); // closed course → waitlist first, test later
+}
+function childTestRule(b) {
   const r = b.querySelector('[data-field="attended"]:checked');
   const attended = r ? r.value : '';
   const cl = b.querySelector('[data-field="attended_class"]');
