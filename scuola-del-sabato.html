@@ -144,6 +144,7 @@
   .sds-elig-msg {
     display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px;
     font-size: 14px; background: #FDECEF; border: 1px solid #F3C0CD; color: var(--isk-error);
+    white-space: pre-line;
   }
   .sds-elig-msg.show { display: block; }
   .sds-info-note {
@@ -351,7 +352,14 @@
     </div>
   </div>
 
-  <form id="sds-form" novalidate>
+  <!-- While the course status is loading, and instead of the form when every course is suspended -->
+  <div class="sds-section" id="sds-loading"><p style="margin:0;text-align:center">Un momento, carico il modulo…</p></div>
+  <div class="sds-section" id="sds-suspended" hidden>
+    <h2>Iscrizioni sospese</h2>
+    <div class="sds-info-note" id="sds-suspended-text" style="white-space:pre-line"></div>
+  </div>
+
+  <form id="sds-form" novalidate hidden>
 
     <!-- ============ PARENT ============ -->
     <div class="sds-section">
@@ -759,10 +767,30 @@ function computeEligibility(dobStr) {
 }
 
 /* ---- Course open/closed status (self-serve, read live from the backend) ----
-   The school sets each course Aperto/Chiuso (+ an optional message) in the "Impostazioni"
+   The school sets each course Aperto/Chiuso/Sospeso (+ an optional message) in the "Impostazioni"
    tab; the backend's doGet returns it. Keyed by course NAME (must match SDS_CONFIG.courses).
-   Fail-open: if the fetch fails, the map stays empty and every course is treated as open. */
+   Chiuso = waitlist only; Sospeso = nothing can be sent (one text for all: `suspension`).
+   Fail-open: if the fetch fails, the map stays empty and every course is treated as open — the
+   backend checks the status again and refuses what isn't allowed. */
 let courseStatus = {};
+let suspensionText = 'Le iscrizioni sono momentaneamente sospese.';
+const courseSuspended = (c) => (courseStatus[String(c.name).trim().toLowerCase()] || {}).suspended === true;
+
+/* The form stays hidden until the status is known (5 seconds at most), so nobody starts filling it in for nothing. */
+function showForm() {
+  const all = SDS_CONFIG.courses.every(courseSuspended);
+  document.getElementById('sds-loading').hidden = true;
+  document.getElementById('sds-suspended').hidden = !all;
+  document.getElementById('sds-suspended-text').textContent = suspensionText;
+  document.getElementById('sds-form').hidden = all;
+}
+
+/* computeEligibility() + a suspended course counts as "can't be registered". */
+function eligibilityOf(dob) {
+  const e = computeEligibility(dob);
+  const course = SDS_CONFIG.courses.find((c) => c.id === e.courseId);
+  return course && courseSuspended(course) ? { courseId: null, error: course.name + ' — ' + suspensionText } : e;
+}
 async function loadCourseStatus() {
   let hasActiveDiscounts = true; // fail-open: a network hiccup shouldn't hide a real discount code
   try {
@@ -773,16 +801,19 @@ async function loadCourseStatus() {
       data.courses.forEach((c) => {
         map[String(c.corso || '').trim().toLowerCase()] = {
           closed: String(c.stato || '').trim().toLowerCase().indexOf('chius') === 0,
+          suspended: String(c.stato || '').trim().toLowerCase().indexOf('sospes') === 0,
           message: String(c.messaggio || ''),
         };
       });
       courseStatus = map;
     }
+    if (data && data.suspension) suspensionText = String(data.suspension);
     if (data) hasActiveDiscounts = !!data.hasActiveDiscounts;
   } catch (e) { /* fail-open: leave all courses open + keep the discount link visible */ }
   const discountToggle = document.getElementById('sds-discount-toggle');
   if (discountToggle) discountToggle.hidden = !hasActiveDiscounts;
   childrenEl.querySelectorAll('[data-child]').forEach(applyEligibility); // re-apply with statuses
+  showForm();
 }
 
 /* Closed-enrollment info for a course id, or null if open/unknown. */
@@ -803,7 +834,7 @@ function applyEligibility(node) {
   const dob = node.querySelector('[data-field="dob"]');
   const courseSel = node.querySelector('[data-field="course"]');
   const msg = node.querySelector('[data-elig-msg]');
-  const elig = computeEligibility(dob.value);
+  const elig = eligibilityOf(dob.value);
   const closedInfo = elig.courseId ? courseClosedInfo(elig.courseId) : null;
   const isClosed = !!closedInfo; // course enrolment closed → this child goes on the waitlist
 
@@ -1421,7 +1452,7 @@ function validate() {
     // Course eligibility (only when a DOB is present; empty DOB is caught above)
     const dobEl = b.querySelector('[data-field="dob"]');
     if (!dobEl.value.trim()) return;
-    const elig = computeEligibility(dobEl.value);
+    const elig = eligibilityOf(dobEl.value);
     if (elig.error || !elig.courseId) {
       applyEligibility(b); // make sure the message is visible
       if (!firstInvalid) firstInvalid = b.querySelector('[data-field="course"]');
@@ -1609,6 +1640,7 @@ document.getElementById('sds-form').addEventListener('submit', async (e) => {
     }
   } catch (err) {
     console.error(err);
+    loadCourseStatus(); // it may have been refused because a course was closed or suspended meanwhile
     setStatus('Si è verificato un errore durante l\'invio. Riprova o contatta la scuola. (' + err.message + ')', 'err');
     submitBtn.disabled = false;
     submitBtn.textContent = defaultLabel;
@@ -1758,6 +1790,7 @@ addChild();
 updateSummary();
 
 // Fetch which courses are open/closed (self-serve, from the backend). Fail-open on error.
+setTimeout(showForm, 5000);
 loadCourseStatus();
 
 /* -------- Wix embed: report height to the parent page --------
