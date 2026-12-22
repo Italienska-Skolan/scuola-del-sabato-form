@@ -155,7 +155,7 @@
     background: #FDECEF; border: 1px solid #F3C0CD; color: var(--isk-error);
     border-radius: 8px; padding: 14px 16px; font-size: 15px; line-height: 1.5;
   }
-  /* Test-information box uses the brand light-green (the red styling is kept for
+  /* Information box (evaluation in class, waitlist) uses the brand light-green (the red styling is kept for
      the Primaria language-requirement block, which stays on .sds-test-msg alone). */
   .sds-test-msg.sds-test-info { background: #DFFFF8; border-color: #B9EEDF; color: var(--isk-navy); }
   /* In-page confirmation (after submit) */
@@ -360,6 +360,8 @@
   </div>
 
   <form id="sds-form" novalidate hidden>
+    <!-- What is open right now, when some course only takes certain years of birth -->
+    <div class="sds-section" id="sds-open-note" hidden></div>
 
     <!-- ============ PARENT ============ -->
     <div class="sds-section">
@@ -479,7 +481,7 @@
     <div class="sds-confirm-check">✓</div>
     <h2 style="margin:0 0 8px">Grazie!</h2>
     <p id="sds-confirm-msg" style="margin:0 0 16px">Abbiamo ricevuto la tua richiesta. A breve riceverai un'email di conferma.</p>
-    <div class="sds-test-msg sds-test-info full" id="sds-confirm-test" hidden style="text-align:left"></div>
+    <div class="sds-test-msg sds-test-info full" id="sds-confirm-eval" hidden style="text-align:left"></div>
     <div class="sds-test-msg sds-test-info full" id="sds-confirm-waitlist" hidden style="text-align:left;margin-top:14px"></div>
     <div class="sds-note" id="sds-confirm-pay" hidden style="text-align:left;margin-top:14px"></div>
   </div>
@@ -573,24 +575,26 @@
         </select>
         <div class="sds-error">Seleziona una classe.</div>
       </div>
-      <div class="sds-test-msg sds-test-info full" data-test-msg hidden>
+      <div class="sds-test-msg sds-test-info full" data-eval-msg hidden>
         Il nostro obiettivo è di garantire ai nostri studenti un buon livello di immersione linguistica.
-        Per poter iscriversi alla Scuola del Sabato di Italienska Skolan Stockholm è necessario superare
-        un <strong>test d'ingresso di italiano</strong>. Il test si terrà
-        <strong>il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>.
+        Per questo il livello di italiano verrà valutato <strong>in classe, durante il primo giorno di lezione</strong>:
+        sabato 16 gennaio, a Luntmakargatan 101.<br />
+        Il pagamento va fatto <strong>al momento dell'iscrizione</strong>. Se il bambino/a non riesce a partecipare alle attività
+        della classe, annulleremo l'iscrizione e <strong>rimborseremo l'importo pagato per il corso</strong>.
       </div>
-      <div class="sds-field full" data-test-ack hidden>
+      <div class="sds-field full" data-eval-ack hidden>
         <label class="sds-consent">
-          <input type="checkbox" data-field="test_ack" />
-          <span>Confermo di voler partecipare al test e sono consapevole che l'iscrizione definitiva
-          alla Scuola del Sabato avverrà solamente dopo il superamento del test di ingresso. <span class="req">*</span></span>
+          <input type="checkbox" data-field="eval_ack" />
+          <span>Ho capito che il livello di italiano verrà valutato in classe durante il primo giorno di lezione e che
+          l'iscrizione potrà essere annullata, con rimborso dell'importo pagato per il corso. <span class="req">*</span></span>
         </label>
-        <div class="sds-error">È necessario confermare la partecipazione al test.</div>
+        <div class="sds-error">È necessario confermare di aver letto come funziona la valutazione.</div>
       </div>
       <div class="sds-test-msg sds-test-info full" data-waitlist-msg hidden></div>
-      <div class="sds-test-msg sds-test-info full" data-waitlist-test hidden>
-        Se si libera un posto, prima dell'iscrizione sarà necessario superare un
-        <strong>test d'ingresso di italiano</strong>. Ti comunicheremo la data.
+      <div class="sds-test-msg sds-test-info full" data-waitlist-eval hidden>
+        Se si libera un posto, il livello di italiano verrà valutato <strong>in classe, durante la prima lezione</strong>.
+        Il pagamento andrà fatto prima: se il bambino/a non riesce a partecipare alle attività della classe,
+        annulleremo l'iscrizione e rimborseremo l'importo pagato per il corso.
       </div>
       <div class="sds-field full" data-waitlist-ack hidden>
         <label class="sds-consent">
@@ -609,8 +613,8 @@
     </div>
 
     <!-- Language assessment (per child) -->
-    <div class="sds-subhead" data-hide-on-test>Livello della lingua italiana</div>
-    <div class="sds-grid" data-hide-on-test>
+    <div class="sds-subhead" data-lang-section>Livello della lingua italiana</div>
+    <div class="sds-grid" data-lang-section>
       <div class="sds-field">
         <label>Capisce l'italiano parlato? <span class="req">*</span></label>
         <select data-field="it_understand" data-lang required></select>
@@ -638,8 +642,8 @@
       è indispensabile conoscere almeno le basi della lingua italiana.
     </div>
 
-    <div class="sds-subhead" data-hide-on-test>Livello della lingua svedese</div>
-    <div class="sds-grid" data-hide-on-test>
+    <div class="sds-subhead" data-lang-section>Livello della lingua svedese</div>
+    <div class="sds-grid" data-lang-section>
       <div class="sds-field">
         <label>Capisce lo svedese parlato? <span class="req">*</span></label>
         <select data-field="sv_understand" data-lang required></select>
@@ -688,7 +692,7 @@ const SDS_CONFIG = {
 
   // Family-level semester choice (one selection applies to all children).
   // With a SINGLE option the choice is hidden everywhere (family selector + per-child
-  // test/waitlist selector) and that semester is applied automatically. `short` is the
+  // waitlist selector) and that semester is applied automatically. `short` is the
   // label shown next to each course in the order summary.
   // (Mid-year: autumn HT26 removed — only spring VT27 is open for registration.)
   semesters: [
@@ -770,11 +774,14 @@ function computeEligibility(dobStr) {
    The school sets each course Aperto/Chiuso/Sospeso (+ an optional message) in the "Impostazioni"
    tab; the backend's doGet returns it. Keyed by course NAME (must match SDS_CONFIG.courses).
    Chiuso = waitlist only; Sospeso = nothing can be sent (one text for all: `suspension`).
+   A course may also be limited to some years of birth (dal / al): the others can't be registered.
    Fail-open: if the fetch fails, the map stays empty and every course is treated as open — the
    backend checks the status again and refuses what isn't allowed. */
 let courseStatus = {};
 let suspensionText = 'Le iscrizioni sono momentaneamente sospese.';
-const courseSuspended = (c) => (courseStatus[String(c.name).trim().toLowerCase()] || {}).suspended === true;
+const statusOf = (c) => courseStatus[String(c.name).trim().toLowerCase()] || {};
+const courseSuspended = (c) => statusOf(c).suspended === true;
+const bornText = (s) => s.dal === s.al ? 'nati nel ' + s.dal : 'nati dal ' + s.dal + ' al ' + s.al;
 
 /* The form stays hidden until the status is known (5 seconds at most), so nobody starts filling it in for nothing. */
 function showForm() {
@@ -783,13 +790,28 @@ function showForm() {
   document.getElementById('sds-suspended').hidden = !all;
   document.getElementById('sds-suspended-text').textContent = suspensionText;
   document.getElementById('sds-form').hidden = all;
+  const open = SDS_CONFIG.courses.filter((c) => !courseSuspended(c));
+  const note = document.getElementById('sds-open-note');
+  note.hidden = !open.some((c) => statusOf(c).dal);
+  note.innerHTML = '<h2>Iscrizioni aperte al momento</h2><ul style="margin:0;padding-left:20px">' + open.map((c) => {
+    const s = statusOf(c);
+    return '<li><strong>' + escapeHtml(c.name) + '</strong>' + (s.dal ? ': solo per i bambini <strong>' + bornText(s) + '</strong>' : '') +
+      (s.closed ? ' (lista d\'attesa)' : '') + '</li>';
+  }).join('') + '</ul>';
 }
 
-/* computeEligibility() + a suspended course counts as "can't be registered". */
+/* computeEligibility() + a course that is suspended, or closed to that year of birth, counts as "can't be registered". */
 function eligibilityOf(dob) {
   const e = computeEligibility(dob);
   const course = SDS_CONFIG.courses.find((c) => c.id === e.courseId);
-  return course && courseSuspended(course) ? { courseId: null, error: course.name + ' — ' + suspensionText } : e;
+  if (!course) return e;
+  if (courseSuspended(course)) return { courseId: null, error: course.name + ' — ' + suspensionText };
+  const s = statusOf(course), year = Number(String(dob).slice(0, 4));
+  if (s.dal && (year < s.dal || year > s.al)) {
+    return { courseId: null, error: course.name + ' — Al momento ' + (s.closed ? 'la lista d\'attesa è aperta' : 'le iscrizioni sono aperte') +
+      ' solo per i bambini ' + bornText(s) + '.' };
+  }
+  return e;
 }
 async function loadCourseStatus() {
   let hasActiveDiscounts = true; // fail-open: a network hiccup shouldn't hide a real discount code
@@ -803,6 +825,7 @@ async function loadCourseStatus() {
           closed: String(c.stato || '').trim().toLowerCase().indexOf('chius') === 0,
           suspended: String(c.stato || '').trim().toLowerCase().indexOf('sospes') === 0,
           message: String(c.messaggio || ''),
+          dal: Number(c.dal) || 0, al: Number(c.al) || 0,
         };
       });
       courseStatus = map;
@@ -856,8 +879,8 @@ function applyEligibility(node) {
   if (wlAckWrap) wlAckWrap.hidden = !isClosed;
   if (isClosed && wlMsg) wlMsg.textContent = closedInfo.message || DEFAULT_WAITLIST_MSG;
   if (!isClosed) { if (wlAckBox) wlAckBox.checked = false; if (wlAckWrap) wlAckWrap.classList.remove('invalid'); }
-  // (The per-child semester control's visibility is handled in applyTestGate, which also runs on the
-  // "attended" change — so it reacts to a child becoming a test case, not just to the course/DOB.)
+  // (The per-child semester control's visibility is handled in applyEvalGate, which also runs on the
+  // "attended" change — so it reacts to every change, not just to the course/DOB.)
 
   if (elig.error) {
     fillSelect(courseSel, []);
@@ -884,11 +907,11 @@ function applyEligibility(node) {
   // and the whole language assessment.
   const ineligible = !!elig.error;
 
-  // "Ha già frequentato (quest'autunno o l'anno scorso)?" only drives the test gate, which exists for Primaria
+  // "Ha già frequentato (quest'autunno o l'anno scorso)?" only drives the evaluation in class, which exists for Primaria
   // (6–12) only. So it's hidden + cleared for Infanzia (3–5) and Giocar Cantando (neither
-  // has a test path), and for an age error.
+  // has one), and for an age error.
   const attendedWrap = node.querySelector('[data-attended]');
-  // Asked on the waitlist too (Primaria): the school must know who needs the test before accepting.
+  // Asked on the waitlist too (Primaria): the school must know who will be evaluated before accepting.
   const hideAttended = ineligible || elig.courseId === 'sds_3_5' || elig.courseId === 'giocar_cantando';
   attendedWrap.hidden = hideAttended;
   if (hideAttended) {
@@ -896,16 +919,16 @@ function applyEligibility(node) {
     attendedWrap.classList.remove('invalid');
   }
 
-  applyTestGate(node);   // test status depends on the course (Primaria + "No" → test)
+  applyEvalGate(node);   // depends on the course (Primaria + "No" → evaluated in class)
   applyLangBlock(node);  // Primaria Italian-language requirement
 
   // Giocar Cantando (and an out-of-range age) skip the whole language assessment + the
-  // returning-student class dropdown — override whatever applyTestGate just set, and clear
+  // returning-student class dropdown — override whatever applyEvalGate just set, and clear
   // any stale language answers so they aren't sent. Waitlisted children DO answer the language
   // questions (so the data is on file for when they're accepted), so isClosed no longer hides them.
   const hideLang = ineligible || elig.courseId === 'giocar_cantando';
   if (hideLang) {
-    node.querySelectorAll('[data-hide-on-test]').forEach((el) => { el.hidden = true; });
+    node.querySelectorAll('[data-lang-section]').forEach((el) => { el.hidden = true; });
     node.querySelectorAll('select[data-lang]').forEach((s) => { s.value = ''; });
     const classWrap = node.querySelector('[data-attended-class]');
     if (classWrap) classWrap.hidden = true;
@@ -948,82 +971,71 @@ function showReadWriteFields(node, courseId) {
   });
 }
 
-/* Returning-student question — asked of every child. */
-const TEST_CLASSES = ['In classe Berg (Maestra Marisa)', 'In classe Leonardo'];
+/* Children who come from these classes are evaluated in class too. */
+const EVAL_CLASSES = ['In classe Berg (Maestra Marisa)', 'In classe Leonardo'];
 
-/* Shows the test info box + the participation checkbox (and hides the rest of the
-   block) when the child needs the test. The notice text is static (in the template).
-   Returns true if a test is required. */
-function applyTestGate(node) {
+/* Shows the "evaluation in class" box + its checkbox when the child will be evaluated during the
+   first lesson. Since Dec 2026 this replaces the language test: the child enrols and pays like
+   everybody else, and is refunded if they can't take part in the class. */
+function applyEvalGate(node) {
   const attended = node.querySelector('[data-field="attended"]:checked');
   const classSel = node.querySelector('[data-field="attended_class"]');
-  const classWrap = node.querySelector('[data-attended-class]');
-  const testMsg = node.querySelector('[data-test-msg]');
-  const ackWrap = node.querySelector('[data-test-ack]');
-  const ackBox = node.querySelector('[data-field="test_ack"]');
+  const ackWrap = node.querySelector('[data-eval-ack]');
+  const ackBox = node.querySelector('[data-field="eval_ack"]');
 
   const attendedYes = attended && attended.value === 'Sì';
-  classWrap.hidden = !attendedYes;
+  node.querySelector('[data-attended-class]').hidden = !attendedYes;
   if (!attendedYes) classSel.value = '';
 
-  const needsTest = childNeedsTest(node);
-  testMsg.hidden = !needsTest;
-  // On the waitlist the test comes later, if a place opens up: only say that it will be needed.
-  node.querySelector('[data-waitlist-test]').hidden = !(childIsWaitlisted(node) && childTestRule(node));
-  if (ackWrap) {
-    ackWrap.hidden = !needsTest;
-    if (!needsTest && ackBox) { ackBox.checked = false; ackWrap.classList.remove('invalid'); }
-  }
-  node.querySelectorAll('[data-hide-on-test]').forEach((el) => { el.hidden = needsTest; });
-
-  // Per-child semester choice — shown for a TEST child (pays if they pass) OR a WAITLISTED child
-  // (pays if accepted). Both pay later, so both must choose their term up front. Regular paying
-  // children use the family-level selector instead. Runs here so it reacts to the "attended" answer.
+  const evaluated = childNeedsEval(node);
   const waitlisted = childIsWaitlisted(node);
+  node.querySelector('[data-eval-msg]').hidden = !evaluated;
+  ackWrap.hidden = !evaluated;
+  if (!evaluated) { ackBox.checked = false; ackWrap.classList.remove('invalid'); }
+  // On the waitlist the evaluation comes later, if a place opens up: only say that there will be one.
+  node.querySelector('[data-waitlist-eval]').hidden = !(waitlisted && childEvalRule(node));
+  node.querySelectorAll('[data-lang-section]').forEach((el) => { el.hidden = false; });
+
+  // Per-child semester choice — only for a WAITLISTED child, who pays later (if accepted). Paying
+  // children use the family-level selector instead.
   const semWrap = node.querySelector('[data-child-semester]');
-  if (semWrap) {
-    const show = (needsTest || waitlisted) && hasSemesterChoice();
-    semWrap.hidden = !show;
-    if (!show) {
-      semWrap.classList.remove('invalid');
-      node.querySelectorAll('[data-field="child_semester"]').forEach((r) => { r.checked = false; });
-    } else {
-      const lbl = semWrap.querySelector('label');
-      if (lbl) lbl.innerHTML = (needsTest
-        ? 'Se supererà il test, per quali quadrimestri vuoi iscriverlo/a?'
-        : 'Se un posto si libera, per quali quadrimestri vuoi iscriverlo/a?') + ' <span class="req">*</span>';
-    }
+  const show = waitlisted && hasSemesterChoice();
+  semWrap.hidden = !show;
+  if (!show) {
+    semWrap.classList.remove('invalid');
+    node.querySelectorAll('[data-field="child_semester"]').forEach((r) => { r.checked = false; });
+  } else {
+    semWrap.querySelector('label').innerHTML =
+      'Se un posto si libera, per quali quadrimestri vuoi iscriverlo/a? <span class="req">*</span>';
   }
-  return needsTest;
 }
 
-/* A child is sent to the language test when either:
+/* A child is evaluated during the first lesson when either:
    • they attended last year in an advanced class (Berg / Leonardo), or
    • they qualify for Primaria (6–13 anni) and attended neither this autumn (HT26) nor last year.
-   Autumn 2026 classes (Raffaello / Donatello) never need the test.
-   Side-effect-free — safe to call anywhere. (Same rule in Code.gs: formNeedsTest_, and Crm.gs: crmTest_.) */
-function childNeedsTest(b) {
-  return !childIsWaitlisted(b) && childTestRule(b); // closed course → waitlist first, test later
+   Autumn 2026 classes (Raffaello / Donatello) never need it.
+   Side-effect-free — safe to call anywhere. (Same rule in Code.gs: formNeedsEval_, and Crm.gs: crmTest_.) */
+function childNeedsEval(b) {
+  return !childIsWaitlisted(b) && childEvalRule(b); // closed course → waitlist first, evaluation later
 }
-function childTestRule(b) {
+function childEvalRule(b) {
   const r = b.querySelector('[data-field="attended"]:checked');
   const attended = r ? r.value : '';
   const cl = b.querySelector('[data-field="attended_class"]');
   const courseId = (b.querySelector('[data-field="course"]') || {}).value;
-  if (attended === 'Sì' && cl && TEST_CLASSES.indexOf(cl.value) !== -1) return true;
-  if (attended === 'No' && courseId === 'sds_6_12') return true;
-  return false;
+  if (courseId !== 'sds_6_12') return false;
+  return attended === 'No' || (attended === 'Sì' && EVAL_CLASSES.indexOf(cl.value) !== -1);
 }
 
-/* Primaria requires at least basic Italian. A Primaria child who is NOT a test case
-   and answers "No" to any Italian-language question cannot be registered — a red
-   notice shows and submission is blocked. (Test children don't answer these — hidden.) */
+/* Primaria requires at least basic Italian. A Primaria child who is NOT evaluated in
+   class and answers "No" to any Italian-language question cannot be registered — a red notice shows
+   and submission is blocked. (For the others a "No" doesn't block: the evaluation decides.) */
 const IT_LANG_FIELDS = ['it_understand', 'it_speak', 'it_read', 'it_write'];
 function langRequirementFailed(b) {
   const courseId = (b.querySelector('[data-field="course"]') || {}).value;
   // Waitlisted children still answer the questions, but a "No" doesn't block their waitlist
-  // registration — admission (and any test) is handled later, if a place opens up.
-  if (courseId !== 'sds_6_12' || childNeedsTest(b) || childIsWaitlisted(b)) return false;
+  // registration — admission (and any evaluation) is handled later, if a place opens up.
+  if (courseId !== 'sds_6_12' || childNeedsEval(b) || childIsWaitlisted(b)) return false;
   return IT_LANG_FIELDS.some((f) => {
     const sel = b.querySelector('[data-field="' + f + '"]');
     return sel && sel.value === 'No';
@@ -1035,33 +1047,24 @@ function applyLangBlock(node) {
   if (msg) msg.hidden = !failed;
   return failed;
 }
-function anyTestRequired() {
-  return Array.from(childrenEl.querySelectorAll('[data-child]')).some(childNeedsTest);
-}
 
-/* Counts of test / waitlist / regular (paying-now) children in the form. */
-function testCounts() {
+/* Counts of waitlisted / regular (paying-now) children in the form. */
+function childCounts() {
   const blocks = Array.from(childrenEl.querySelectorAll('[data-child]'));
-  const test = blocks.filter(childNeedsTest).length;
   const waitlist = blocks.filter(childIsWaitlisted).length;
-  return { test: test, waitlist: waitlist, regular: blocks.length - test - waitlist, total: blocks.length };
+  return { waitlist: waitlist, regular: blocks.length - waitlist };
 }
 
 /* The submit button label reflects what the submission will do. */
 function submitLabel() {
-  const { test, regular, waitlist } = testCounts();
-  if (regular === 0 && test === 0 && waitlist > 0) return 'Invia registrazione in lista d\'attesa';
-  if (test > 0 && regular === 0) return 'Registrati al Test';
-  if (test > 0) return 'Invia registrazione e iscrizione al test';
-  return 'Invia registrazione';
+  const { regular, waitlist } = childCounts();
+  return regular === 0 && waitlist > 0 ? 'Invia registrazione in lista d\'attesa' : 'Invia registrazione';
 }
 
-/* Hide the cost summary when no child pays now (all test and/or waitlist); it stays for
-   any paying child. */
-function updateTestMode() {
-  const { regular } = testCounts();
+/* Hide the cost summary when no child pays now (all on the waitlist). */
+function updateOrderVisibility() {
   const section = document.getElementById('sds-summary-section');
-  if (section) section.hidden = regular === 0;
+  if (section) section.hidden = childCounts().regular === 0;
   const btn = document.getElementById('sds-submit');
   if (btn) btn.textContent = submitLabel();
 }
@@ -1180,23 +1183,22 @@ function addChild() {
   const dob = node.querySelector('[data-field="dob"]');
   dob.addEventListener('change', () => applyEligibility(node));
 
-  // Returning-student question (6–13 anni): unique radio group + live test gate
+  // Returning-student question (6–13 anni): unique radio group + live evaluation notice
   const attName = 'attended_' + (sdsUid++);
   node.querySelectorAll('[data-field="attended"]').forEach((r) => {
     r.name = attName;
-    r.addEventListener('change', () => { applyTestGate(node); applyLangBlock(node); updateSummary(); });
+    r.addEventListener('change', () => { applyEvalGate(node); applyLangBlock(node); updateSummary(); });
   });
-  node.querySelector('[data-field="attended_class"]').addEventListener('change', () => { applyTestGate(node); applyLangBlock(node); updateSummary(); });
-  applyTestGate(node); // initial state: class field hidden until "Sì"
+  node.querySelector('[data-field="attended_class"]').addEventListener('change', () => { applyEvalGate(node); applyLangBlock(node); updateSummary(); });
+  applyEvalGate(node); // initial state: class field hidden until "Sì"
 
   // Primaria Italian-language requirement — re-check live as the levels change
   node.querySelectorAll('select[data-lang]').forEach((sel) => {
     sel.addEventListener('change', () => applyLangBlock(node));
   });
 
-  // Per-child semester choice (shown when the child needs the test OR is waitlisted — i.e. whenever
-  // they'll pay LATER, if/when they pass or are accepted). No option is pre-selected, so the parent
-  // makes a conscious choice; validated in those two cases. Regular paying children use the
+  // Per-child semester choice (shown when the child is waitlisted, i.e. pays LATER, if accepted). No
+  // option is pre-selected, so the parent makes a conscious choice. Paying children use the
   // family-level selector instead.
   const childSemName = 'child_semester_' + (sdsUid++);
   const childSemGroup = node.querySelector('[data-child-semester-group]');
@@ -1248,10 +1250,10 @@ function collectChildren() {
       courseId: val('course'),
       courseName: (SDS_CONFIG.courses.find((c) => c.id === val('course')) || {}).name || '',
       giocarParentAck: (() => { const cb = b.querySelector('[data-field="giocar_ack"]'); return cb ? cb.checked : false; })(),
-      testAck: (() => { const cb = b.querySelector('[data-field="test_ack"]'); return cb ? cb.checked : false; })(),
+      evalAck: (() => { const cb = b.querySelector('[data-field="eval_ack"]'); return cb ? cb.checked : false; })(),
       attended: (() => { const r = b.querySelector('[data-field="attended"]:checked'); return r ? r.value : ''; })(),
       attendedClass: val('attended_class'),
-      needsTest: childNeedsTest(b),
+      evaluation: childNeedsEval(b), // Code.gs works it out again, with the same rule
       waitlisted: childIsWaitlisted(b),
       waitlistAck: (() => { const cb = b.querySelector('[data-field="waitlist_ack"]'); return cb ? cb.checked : false; })(),
       childSemester: (() => { const r = b.querySelector('[data-field="child_semester"]:checked'); return r ? r.value : ''; })(),
@@ -1280,14 +1282,14 @@ function semesterById(id) {
      summary can strike it and show the year saving.
    • multi-child: a flat SEK amount off EACH paying child, only when ≥2 children pay.
    • + optional family support contribution
-   Test children register for the test, not a course → excluded from cost. */
+   Waitlisted children don't pay now → excluded from cost. */
 function computeTotals(children, semId, support) {
   const sem = semesterById(semId || familySemesterId());
   const isBoth = (sem.count || 1) === 2;
 
   const lines = children.map((c) => {
     const course = SDS_CONFIG.courses.find((x) => x.id === c.courseId);
-    const excluded = c.needsTest || c.waitlisted || !c.courseId;
+    const excluded = c.waitlisted || !c.courseId;
     let gross = 0, bothDiscount = 0;
     if (course && !excluded) {
       if (isBoth) {
@@ -1301,8 +1303,7 @@ function computeTotals(children, semId, support) {
     return { child: c, semCount: sem.count, excluded, gross, bothDiscount, multiDiscount: 0, net: 0 };
   });
 
-  // Multi-child discount applies only when 2+ children are paying NOW (test children are
-  // excluded — they pay later, after passing, and their share is handled at that point).
+  // Multi-child discount applies only when 2+ children are paying NOW.
   const payingCount = lines.filter((l) => !l.excluded).length;
   const multiPer = SDS_CONFIG.multiChildDiscountSEK || 0;
   const multiApplies = payingCount > 1 && multiPer > 0;
@@ -1326,7 +1327,7 @@ function computeTotals(children, semId, support) {
 }
 
 function updateSummary() {
-  updateTestMode();
+  updateOrderVisibility();
   const children = collectChildren();
   const body = document.getElementById('sds-summary-body');
   const foot = document.getElementById('sds-summary-foot');
@@ -1340,7 +1341,7 @@ function updateSummary() {
   const semObj = semesterById(t.semId);
   const semLabel = semObj.short || (t.semCount === 2 ? '2 quadrimestri' : '1 quadrimestre');
   t.lines.forEach((l, i) => {
-    if (l.child.needsTest || l.child.waitlisted) return; // test + waitlist children aren't part of the order
+    if (l.child.waitlisted) return; // not part of the order
     const name = (l.child.first || l.child.last) ? (l.child.first + ' ' + l.child.last).trim() : 'Bambino ' + (i + 1);
     const courseCell = l.child.courseId
       ? escapeHtml(l.child.courseName || '—') + ' <span style="color:var(--isk-muted)">· ' + semLabel + '</span>'
@@ -1404,7 +1405,7 @@ function validate() {
   // Per-child checks
   childrenEl.querySelectorAll('[data-child]').forEach((b) => {
     // "Ha già frequentato (quest'autunno o l'anno scorso)?" is asked of every child (required) — unless it's
-    // hidden (Infanzia 3–5, which has no test path).
+    // hidden (Infanzia 3–5, which has no evaluation).
     if (!b.querySelector('[data-attended]').hidden) {
       const attendedRadio = b.querySelector('[data-field="attended"]:checked');
       if (!attendedRadio) {
@@ -1416,15 +1417,14 @@ function validate() {
           b.querySelector('[data-attended-class]').classList.add('invalid');
           if (!firstInvalid) firstInvalid = classSel;
         }
-        // An advanced class (Berg / Leonardo) is allowed — it submits as a test registration.
       }
     }
 
-    // Test children must confirm participation (checkbox under the test info box).
-    if (childNeedsTest(b)) {
-      const ackBox = b.querySelector('[data-field="test_ack"]');
+    // The family must confirm they know about the evaluation in class (checkbox under the notice).
+    if (childNeedsEval(b)) {
+      const ackBox = b.querySelector('[data-field="eval_ack"]');
       if (ackBox && !ackBox.checked) {
-        b.querySelector('[data-test-ack]').classList.add('invalid');
+        b.querySelector('[data-eval-ack]').classList.add('invalid');
         if (!firstInvalid) firstInvalid = ackBox;
       }
     }
@@ -1438,9 +1438,8 @@ function validate() {
       }
     }
 
-    // Test AND waitlisted children pay later (if they pass / are accepted), so they must pick a
-    // semester up front.
-    if ((childNeedsTest(b) || childIsWaitlisted(b)) && hasSemesterChoice()) {
+    // Waitlisted children pay later (if accepted), so they must pick a semester up front.
+    if (childIsWaitlisted(b) && hasSemesterChoice()) {
       const cSem = b.querySelector('[data-field="child_semester"]:checked');
       if (!cSem) {
         const wrap = b.querySelector('[data-child-semester]');
@@ -1506,43 +1505,21 @@ async function buildPayload() {
   //                           the email can show the saving struck through.
   //   • courseMultiDiscount — the multi-child ("più figli") discount for THIS child.
   //   • courseAmount        — what the child actually pays (both-semesters saving +
-  //                           multi-child applied). For a test child this is what their
-  //                           Swish QR charges if they pass.
-  // Multi-child rules:
-  //   • Regular (non-test) children get 100 SEK each only when 2+ regular children pay now.
-  //   • A test child, IF they pass, gets 100 SEK — plus, when the only other enrolled
-  //     child is a single regular one who got no discount at registration, that child's
-  //     100 is rolled into the first test child (so a 1-regular + 1-test family lands the
-  //     full 200 SEK discount, applied to the test child's payment).
-  const enrolled = children.filter((c) => c.courseId);
-  const regularCount = enrolled.filter((c) => !c.needsTest && !c.waitlisted).length; // paying now
-  const testCount = enrolled.filter((c) => c.needsTest && !c.waitlisted).length;     // pay if they pass
+  //                           multi-child applied).
+  // Multi-child rule: 100 SEK off each child paying now, only when there are 2 or more of them.
+  const payingNow = children.filter((c) => c.courseId && !c.waitlisted).length;
   const multiPer = SDS_CONFIG.multiChildDiscountSEK || 0;
-  const regularMultiApplies = regularCount >= 2 && multiPer > 0;
-  const passQualifies = (regularCount + testCount) >= 2 && multiPer > 0;
-  let loneRegularRolled = false;
   children.forEach((c) => {
-    // Test and waitlisted children pick their OWN semester (applied if/when they pass or are
-    // accepted); everyone else shares the family choice. semesterById falls back to the first option.
-    const childSem = (c.needsTest || c.waitlisted) ? semesterById(c.childSemester) : sem;
+    // Waitlisted children pick their OWN semester (applied if they are accepted); everyone else
+    // shares the family choice. semesterById falls back to the first option.
+    const childSem = c.waitlisted ? semesterById(c.childSemester) : sem;
     c.semester = childSem.id; c.semesterLabel = childSem.name; c.semesterCount = childSem.count;
     const course = SDS_CONFIG.courses.find((x) => x.id === c.courseId);
     c.courseGross = course ? (childSem.count === 2 ? course.price * 2 : course.price) : 0;
     const afterBoth = course
       ? (childSem.count === 2 ? (course.yearPrice != null ? course.yearPrice : course.price * 2) : course.price)
       : 0;
-    let multiDisc = 0;
-    if (course && !c.waitlisted) {
-      if (c.needsTest) {
-        if (passQualifies) {
-          multiDisc = multiPer;
-          if (regularCount === 1 && !loneRegularRolled) { multiDisc += multiPer; loneRegularRolled = true; }
-        }
-      } else if (regularMultiApplies) {
-        multiDisc = multiPer;
-      }
-      multiDisc = Math.min(multiDisc, afterBoth);
-    }
+    const multiDisc = course && !c.waitlisted && payingNow >= 2 ? Math.min(multiPer, afterBoth) : 0;
     c.courseMultiDiscount = multiDisc;
     // Net for the course. Waitlisted children don't pay NOW (they're excluded from the combined
     // total + paySummary above), but we still store what they'd owe once accepted off the waitlist,
@@ -1570,7 +1547,7 @@ async function buildPayload() {
       paidCount: t.paidCount,
       currency: SDS_CONFIG.currency,
     },
-    // Itemised payment breakdown (paying children only — test children excluded),
+    // Itemised payment breakdown (paying children only),
     // shown in the Swish box on the thank-you page so it's clear what is being paid.
     paySummary: {
       lines: t.lines.filter((l) => !l.excluded).map((l) => ({
@@ -1583,7 +1560,6 @@ async function buildPayload() {
       support: t.support,
       total: t.total,
     },
-    testRegistration: children.some((c) => c.needsTest),
     consent: form.consent.checked,
     discountCode: (document.getElementById('sds-discount-code').value || '').trim(),
     submittedAt: new Date().toISOString(),
@@ -1596,7 +1572,6 @@ document.getElementById('sds-form').addEventListener('submit', async (e) => {
   if (!validate()) return;
 
   const submitBtn = document.getElementById('sds-submit');
-  const counts = testCounts();
   const defaultLabel = submitLabel();
   submitBtn.disabled = true;
   submitBtn.textContent = 'Invio in corso…';
@@ -1625,16 +1600,16 @@ document.getElementById('sds-form').addEventListener('submit', async (e) => {
       // there's no second Swish QR here — no double-payment risk).
       const named = payload.children.map((c, i) => ({
         name: (c.first || '').trim() || ('Bambino ' + (i + 1)),
-        needsTest: c.needsTest,
+        evaluation: c.evaluation,
         waitlisted: c.waitlisted,
-        paying: !c.needsTest && !c.waitlisted && !!c.courseId,
+        paying: !c.waitlisted && !!c.courseId,
       }));
-      const testNames = named.filter((c) => c.needsTest).map((c) => c.name);
+      const evalNames = named.filter((c) => c.evaluation).map((c) => c.name);
       const payNames = named.filter((c) => c.paying).map((c) => c.name);
       const waitlistNames = named.filter((c) => c.waitlisted).map((c) => c.name);
       // Stash names for grazie.html (the direct-access fallback) — no QR / amount, names only.
-      try { sessionStorage.setItem('sdsConfirmation', JSON.stringify({ testNames, payNames, waitlistNames })); } catch (e) {}
-      showConfirmation(testNames, payNames, waitlistNames);
+      try { sessionStorage.setItem('sdsConfirmation', JSON.stringify({ evalNames, payNames, waitlistNames })); } catch (e) {}
+      showConfirmation(evalNames, payNames, waitlistNames);
     } else {
       throw new Error((data && data.error) || 'Errore sconosciuto');
     }
@@ -1651,18 +1626,13 @@ document.getElementById('sds-form').addEventListener('submit', async (e) => {
    Swaps the form for a confirmation message in the same page — no iframe navigation
    (so the Wix auto-resize keeps working) and no second Swish QR (payment details are
    only in the email now). */
-function showConfirmation(testNames, payNames, waitlistNames) {
+function showConfirmation(evalNames, payNames, waitlistNames) {
   waitlistNames = waitlistNames || [];
-  const hasTest = testNames.length > 0;
   const hasPay = payNames.length > 0;
   const hasWaitlist = waitlistNames.length > 0;
   const joinNames = (arr) => arr.length === 1
     ? arr[0]
     : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
-
-  document.getElementById('sds-confirm-msg').textContent = (hasTest && !hasPay)
-    ? "Abbiamo registrato l'iscrizione al test. A breve riceverai un'email di conferma."
-    : "Abbiamo ricevuto la tua richiesta. A breve riceverai un'email di conferma.";
 
   const wlEl = document.getElementById('sds-confirm-waitlist');
   if (hasWaitlist && wlEl) {
@@ -1672,14 +1642,12 @@ function showConfirmation(testNames, payNames, waitlistNames) {
     wlEl.hidden = false;
   }
 
-  const testEl = document.getElementById('sds-confirm-test');
-  if (hasTest) {
-    const verb = testNames.length === 1 ? 'è iscritto/a' : 'sono iscritti/e';
-    testEl.innerHTML = 'Confermiamo che <strong>' + escapeHtml(joinNames(testNames)) + '</strong> ' + verb +
-      ' al <strong>test di verifica della lingua italiana</strong>.<br />' +
-      'Il test si terrà <strong>il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>. ' +
-      "In caso di esito positivo, invieremo una richiesta di pagamento per confermare l'iscrizione definitiva.";
-    testEl.hidden = false;
+  const evalEl = document.getElementById('sds-confirm-eval');
+  if (evalNames.length) {
+    evalEl.innerHTML = '<strong>Valutazione in classe</strong><br />Il livello di italiano di <strong>' + escapeHtml(joinNames(evalNames)) +
+      '</strong> verrà valutato in classe <strong>durante il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>. ' +
+      'In caso di difficoltà a partecipare alle attività della classe, annulleremo l\'iscrizione e rimborseremo l\'importo pagato per il corso.';
+    evalEl.hidden = false;
   }
 
   const payEl = document.getElementById('sds-confirm-pay');

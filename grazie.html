@@ -72,11 +72,13 @@
     <div class="check">✓</div>
     <h1>Grazie!</h1>
     <p id="msg">Abbiamo ricevuto la tua richiesta. A breve riceverai un'email di conferma.</p>
-    <!-- Test confirmation (shown when one or more children are registered for the test) -->
-    <div class="note green" id="note-test" hidden>
-      <span id="test-text"></span><br />
-      Il test si terrà <strong>il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>.
-      In caso di esito positivo, invieremo una richiesta di pagamento per confermare l'iscrizione definitiva.
+    <!-- Evaluation in class (shown when one or more children will be evaluated during the first lesson) -->
+    <div class="note green" id="note-eval" hidden>
+      <strong>Valutazione in classe</strong><br />
+      Il livello di italiano di <strong id="eval-names"></strong> verrà valutato in classe
+      <strong>durante il primo giorno di lezione, sabato 16 gennaio, a Luntmakargatan 101</strong>.
+      In caso di difficoltà a partecipare alle attività della classe, annulleremo l'iscrizione e
+      rimborseremo l'importo pagato per il corso.
     </div>
 
     <!-- Payment note (the QR + Swish details live ONLY in the email — single source,
@@ -105,21 +107,17 @@
     var conf = null;
     try { conf = JSON.parse(sessionStorage.getItem('sdsConfirmation') || 'null'); } catch (e) {}
 
-    var testNames = (conf && conf.testNames) || [];
+    var evalNames = (conf && conf.evalNames) || [];
     var payNames  = (conf && conf.payNames) || [];
-    var hasTest = testNames.length > 0;
     var hasPay  = payNames.length > 0;
     function joinNames(arr) {
       return arr.length === 1 ? arr[0] : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
     }
 
-    // --- Scenario: one or more children registered for the test ---
-    if (hasTest) {
-      var verb = testNames.length === 1 ? 'è iscritto/a' : 'sono iscritti/e';
-      document.getElementById('test-text').innerHTML =
-        'Confermiamo che <strong>' + esc(joinNames(testNames)) + '</strong> ' + verb +
-        ' al <strong>test di verifica della lingua italiana</strong>.';
-      document.getElementById('note-test').hidden = false;
+    // --- Scenario: one or more children evaluated in class ---
+    if (evalNames.length) {
+      document.getElementById('eval-names').textContent = joinNames(evalNames);
+      document.getElementById('note-eval').hidden = false;
     }
 
     // --- Scenario: paying children → name them + point to the payment email ---
@@ -131,12 +129,6 @@
         ' dopo il pagamento. Ti abbiamo inviato un\'email con le istruzioni per il pagamento ' +
         '(codice QR, numero Swish e codice di pagamento).';
       document.getElementById('note-reg').hidden = false;
-    }
-
-    // --- Headline message ---
-    if (hasTest && !hasPay) {
-      document.getElementById('msg').innerHTML =
-        "Abbiamo registrato l'iscrizione al test. A breve riceverai un'email di conferma.";
     }
 
     // --- Embedded in an iframe (Wix): drop full-window centering and report the card
